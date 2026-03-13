@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <title>SI-PETA SEBARAN BANTUAN</title>
+
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+
+        <style>
+            html, body, #map {
+                width: 100%;
+                height: 100%;
+                padding: 0;
+                margin: 0;
+            }
+
+            /* Judul Mengambang */
+            #judul-peta {
+                position: absolute;
+                top: 8px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 1000; 
+                background: rgba(220, 38, 38, 0.95); 
+                padding: 6px 15px;
+                border-radius: 4px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+                width: auto;
+                max-width: 70%;
+                pointer-events: none; 
+                border: 1px solid #ffffff; 
+            }
+
+            #judul-peta marquee {
+                font-family: 'Segoe UI', Tahoma, sans-serif;
+                font-weight: bold;
+                font-size: 13px;
+                color: #ffffff; 
+                display: block;
+                text-transform: uppercase;
+            }
+
+            /* Container Tengah Kanan */
+            #container-kontrol-kanan {
+                position: absolute;
+                top: 50%;
+                right: 15px;
+                transform: translateY(-50%);
+                z-index: 1001;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 12px;
+            }
+
+            #logo-instansi img {
+                height: 60px;
+                width: auto;
+                display: block;
+                filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.3));
+            }
+
+            /* Kotak Kontrol Layer Ramping & Garis Hitam */
+            .leaflet-control-layers {
+                background: #f0f9ff !important;
+                border: 2px solid #000000 !important;
+                border-radius: 4px !important;
+                box-shadow: 4px 4px 10px rgba(0,0,0,0.2) !important;
+                padding: 8px 12px !important;
+                font-family: 'Segoe UI', Arial, sans-serif !important;
+                min-width: 170px;
+                margin: 0 !important;
+            }
+
+            /* Perataan Teks Rata Kiri */
+            .leaflet-control-layers-base, 
+            .leaflet-control-layers-overlays {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start; /* Rata kiri */
+                text-align: left;
+            }
+
+            /* Header Seksi */
+            .leaflet-control-layers-base:before,
+            .leaflet-control-layers-overlays:before {
+                display: block;
+                font-weight: 800;
+                font-size: 10px;
+                color: #576d82;
+                margin-bottom: 8px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                width: 100%;
+                text-align: left; /* Header rata kiri */
+            }
+
+            .leaflet-control-layers-base:before { content: "🛰️ BASEMAP"; }
+            .leaflet-control-layers-overlays:before { content: "📍 LEGENDA"; }
+
+            .leaflet-control-layers-separator {
+                height: 1.5px;
+                background: #d1d5db;
+                margin: 8px 0 !important;
+                width: 100%;
+            }
+
+            /* Item List Rata Kiri */
+            .leaflet-control-layers-base label,
+            .leaflet-control-layers-overlays label {
+                margin-bottom: 4px !important;
+                display: flex;
+                align-items: center;
+                justify-content: flex-start; /* Konten rata kiri */
+                cursor: pointer;
+                font-size: 11px;
+                color: #4b5563;
+                padding: 2px 0;
+                width: 100%;
+            }
+
+            .leaflet-control-layers-selector {
+                margin: 0 10px 0 0 !important; /* Jarak antara checkbox dan teks */
+                width: 14px;
+                height: 14px;
+                accent-color: #dc2626;
+            }
+
+            /* Simbol Legenda */
+            .legend-symbol {
+                width: 11px;
+                height: 11px;
+                display: inline-block;
+                margin-right: 10px;
+                border: 0.5px solid rgba(0,0,0,0.4);
+            }
+            .sym-circle { border-radius: 50%; }
+            .sym-diamond { transform: rotate(45deg); width: 9px; height: 9px; margin-right: 12px; }
+            .sym-triangle { 
+                width: 0; height: 0; 
+                border-left: 6px solid transparent; 
+                border-right: 6px solid transparent; 
+                border-bottom: 12px solid; 
+                background: none !important; 
+                border-top: 0;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="judul-peta">
+            <marquee direction="left" scrollamount="4">SI-PETA SEBARAN LOKASI BANTUAN KEMENTRIAN PERUMAHAN DAN KAWASAN PERMUKIMAN</marquee>
+        </div>
+
+        <div id="map"></div>
+
+        <div id="container-kontrol-kanan">
+            <div id="logo-instansi">
+                <img src="logopkp.png" alt="Logo PKP">
+            </div>
+        </div>
+
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet-svg-shape-markers.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+
+        <script src="data/KUMUH_1.js"></script>
+        <script src="data/PSU_2.js"></script>
+        <script src="data/RUSUN_3.js"></script>
+        <script src="data/RUSUS_4.js"></script>
+
+        <script>
+            var map = L.map('map', {
+                zoomControl: false, 
+                maxZoom: 28, 
+                minZoom: 1
+            }).fitBounds([[-8.96, 97.29], [6.70, 127.27]]);
+
+            var hash = new L.Hash(map);
+            var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+
+            // --- BASEMAPS ---
+            var layer_GoogleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                opacity: 1.0, attribution: '© Google', maxZoom: 28
+            }).addTo(map);
+
+            var layer_GoogleSatellite = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                opacity: 1.0, attribution: '© Google', maxZoom: 28
+            });
+
+            // Penambahan Basemap Google Open Street
+            var layer_GoogleOpenStreet = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                opacity: 1.0, attribution: '© Google', maxZoom: 28
+            });
+
+            L.control.zoom({ position: 'topleft' }).addTo(map);
+
+            function genericPopup(feature, layer) {
+                var content = '<table style="font-size:11px;">';
+                for (var prop in feature.properties) {
+                    content += '<tr><td style="font-weight:bold; padding-right:5px;">' + prop + '</td><td>' + 
+                               (feature.properties[prop] !== null ? autolinker.link(String(feature.properties[prop])) : '-') + 
+                               '</td></tr>';
+                }
+                content += '</table>';
+                layer.bindPopup(content, {maxHeight: 250});
+            }
+
+            // --- DATA LAYERS ---
+            var layer_KUMUH_1 = L.geoJson(json_KUMUH_1, {
+                onEachFeature: function(feature, layer) { genericPopup(feature, layer); },
+                pointToLayer: function (feature, latlng) {
+                    return L.shapeMarker(latlng, { shape: 'diamond', radius: 4.5, color: '#801119', weight: 1.5, fill: true, fillColor: '#db1e2a', fillOpacity: 1 });
+                }
+            }).addTo(map);
+
+            var layer_PSU_2 = L.geoJson(json_PSU_2, {
+                onEachFeature: function(feature, layer) { genericPopup(feature, layer); },
+                pointToLayer: function (feature, latlng) {
+                    return L.circleMarker(latlng, { radius: 4.5, color: '#000', weight: 1.5, fill: true, fillColor: '#fff', fillOpacity: 1 });
+                }
+            }).addTo(map);
+
+            var layer_RUSUN_3 = L.geoJson(json_RUSUN_3, {
+                onEachFeature: function(feature, layer) { genericPopup(feature, layer); },
+                pointToLayer: function (feature, latlng) {
+                    return L.shapeMarker(latlng, { shape: 'triangle', radius: 4.5, color: '#801119', weight: 1.5, fill: true, fillColor: '#ffb382', fillOpacity: 1 });
+                }
+            }).addTo(map);
+
+            var layer_RUSUS_4 = L.geoJson(json_RUSUS_4, {
+                onEachFeature: function(feature, layer) { genericPopup(feature, layer); },
+                pointToLayer: function (feature, latlng) {
+                    return L.circleMarker(latlng, { radius: 3.5, color: '#f7e137', weight: 1.5, fill: true, fillColor: '#faff39', fillOpacity: 1 });
+                }
+            }).addTo(map);
+
+            // --- KONTROL LAYER ---
+            var baseMaps = {
+                " Google Hybrid": layer_GoogleHybrid,
+                " Google Satellite": layer_GoogleSatellite,
+                " Google Open Street": layer_GoogleOpenStreet
+            };
+
+            var overlayMaps = {
+                ' <i class="legend-symbol sym-diamond" style="background:#db1e2a"></i> Kumuh': layer_KUMUH_1,
+                ' <i class="legend-symbol sym-circle" style="background:#fff"></i> PSU': layer_PSU_2,
+                ' <i class="legend-symbol sym-triangle" style="border-bottom-color:#ffb382"></i> Rusun': layer_RUSUN_3,
+                ' <i class="legend-symbol sym-circle" style="background:#faff39"></i> Rusus': layer_RUSUS_4
+            };
+
+            var layerControl = L.control.layers(baseMaps, overlayMaps, {
+                collapsed: false
+            }).addTo(map);
+
+            var layerControlElement = layerControl.getContainer();
+            document.getElementById('container-kontrol-kanan').appendChild(layerControlElement);
+
+        </script>
+    </body>
+</html>
